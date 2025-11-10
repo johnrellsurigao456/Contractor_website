@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobs - Contractor Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-brand">CONTRACTOR HUB</div>
+            <div class="navbar-menu">
+                <a href="{{ url_for('home') }}" class="navbar-link">Home</a>
+                <a href="{{ url_for('jobs') }}" class="navbar-link">Jobs</a>
+                <span style="color: var(--text-light); font-weight: 600;">{{ user_name }} ({{ user_role|title }})</span>
+                <a href="{{ url_for('logout') }}" class="navbar-link logout">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>JOB POSTINGS</h1>
+            <p>{% if user_role == 'contractor' %}Post new jobs or manage existing ones{% else %}Browse and apply for available jobs{% endif %}</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if user_role == 'contractor' %}
+        <div class="job-form neu-card">
+            <h2 style="font-size: 28px; margin-bottom: 25px; color: var(--text-dark);">POST A NEW JOB</h2>
+            <form method="POST" action="{{ url_for('jobs') }}">
+                <div class="form-group">
+                    <label for="title">JOB TITLE</label>
+                    <input type="text" id="title" name="title" class="neu-input" placeholder="" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="description">DESCRIPTION</label>
+                    <textarea id="description" name="description" class="neu-input" rows="4" placeholder="" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="location">LOCATION</label>
+                    <input type="text" id="location" name="location" class="neu-input" placeholder="" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="budget">BUDGET</label>
+                    <input type="text" id="budget" name="budget" class="neu-input" placeholder=""  required>
+                </div>
+
+                <div class="form-group">
+                    <button type="submit" class="neu-button" style="width: 100%;">POST JOB</button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+
+        <div class="jobs-list" style="margin-top: 50px;">
+            <h2 style="font-size: 32px; margin-bottom: 30px; color: var(--text-dark); text-align: center;">
+                {% if job_posts %}AVAILABLE JOBS{% else %}NO JOBS YET{% endif %}
+            </h2>
+
+            {% if not job_posts %}
+                <div style="text-align: center; padding: 60px; color: var(--text-light);">
+                    <p style="font-size: 20px;">No job postings available at the moment.</p>
+                    {% if user_role == 'contractor' %}
+                        <p>Be the first to post a job above!</p>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            {% for job in job_posts %}
+            <div class="job-card">
+                <div class="job-header">
+                    <h3 class="job-title">{{ job.title }}</h3>
+                    <div class="job-info">
+                        <span>👷 Contractor: {{ job.contractor }}</span>
+                        <span>📍 {{ job.location }}</span>
+                        <span>💰 {{ job.budget }}</span>
+                        <span>📅 Posted: {{ job.posted_date }}</span>
+                    </div>
+                </div>
+
+                <div class="job-description">
+                    {{ job.description }}
+                </div>
+
+                {% if user_role == 'worker' %}
+                <form method="POST" action="{{ url_for('apply_job', job_id=job.id) }}">
+                    <div class="form-group">
+                        <label for="comment-{{ job.id }}">YOUR APPLICATION / COMMENT</label>
+                        <textarea id="comment-{{ job.id }}" name="comment" class="neu-input" rows="3" placeholder="Tell us why you're a good fit for this job..." required></textarea>
+                    </div>
+                    <button type="submit" class="neu-button">APPLY FOR THIS JOB</button>
+                </form>
+                {% endif %}
+
+                {% if job.applications %}
+                <div class="applications">
+                    <h4 style="font-size: 20px; margin-bottom: 15px; color: var(--text-dark);">
+                        APPLICATIONS ({{ job.applications|length }})
+                    </h4>
+                    {% for app in job.applications %}
+                    <div class="application-item {{ app.status }}">
+                        <div class="application-header">
+                            <span>👤 {{ app.worker }}</span>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <span class="application-status status-{{ app.status }}">{{ app.status }}</span>
+                                <span>{{ app.date }}</span>
+                            </div>
+                        </div>
+                        <div class="application-comment">
+                            {{ app.comment }}
+                        </div>
+
+                        {% if user_role == 'contractor' and job.contractor == user_name and app.status == 'pending' %}
+                        <div class="application-actions">
+                            <form method="POST" action="{{ url_for('approve_application', job_id=job.id, app_index=loop.index0) }}" style="display: inline;">
+                                <button type="submit" class="btn-approve">✓ APPROVE</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('reject_application', job_id=job.id, app_index=loop.index0) }}" style="display: inline;">
+                                <button type="submit" class="btn-reject">✗ REJECT</button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>

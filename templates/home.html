@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home - Contractor Platform</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="navbar-content">
+            <div class="navbar-brand">CONTRACTOR HUB</div>
+            <div class="navbar-menu">
+                <a href="{{ url_for('home') }}" class="navbar-link">Home</a>
+                <a href="{{ url_for('jobs') }}" class="navbar-link">Jobs</a>
+                <span style="color: var(--text-light); font-weight: 600;">{{ user_name }} ({{ user_role|title }})</span>
+                <a href="{{ url_for('logout') }}" class="navbar-link logout">Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>COMPLETED PROJECTS</h1>
+            <p>Explore our portfolio of successfully delivered construction projects</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <div class="projects-grid">
+            {% for project in projects %}
+            <div class="project-card">
+                <img src="{{ project.image }}" alt="{{ project.title }}" class="project-image">
+                <div class="project-content">
+                    <h3 class="project-title">{{ project.title }}</h3>
+                    <p class="project-description">{{ project.description }}</p>
+                    <div class="project-meta">
+                        <span>👷 {{ project.contractor }}</span>
+                        <span>📅 {{ project.completed_date }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</body>
+</html>
